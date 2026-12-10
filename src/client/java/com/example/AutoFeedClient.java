@@ -25,13 +25,13 @@ public class AutoFeedClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY =
             KeyMapping.Category.register(Identifier.fromNamespaceAndPath("donutfarmer", "autofeed"));
     private static KeyMapping openGuiKey;
-    private static boolean autoFeedEnabled = true;
-    private static boolean beesTurtlesCowsOnly = true;
+    private static final AutoFeedSettings SETTINGS = AutoFeedSettings.load();
+    private static final double FEED_REACH_SQUARED = 3.5 * 3.5;
     private static int cooldown = 0;
 
     @Override
     public void onInitializeClient() {
-        openGuiKey = KeyMappingHelper.register(new KeyMapping(
+        openGuiKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.donutfarmer.open_gui",
                 InputConstants.Type.KEYBOARD,
                 InputConstants.KEY_RSHIFT,
@@ -47,19 +47,22 @@ public class AutoFeedClient implements ClientModInitializer {
 
             if (cooldown > 0) {
                 cooldown--;
-                return;
-            }
-
-            if (autoFeedEnabled && client.player != null && client.level != null && client.gameMode != null) {
+            } else if (SETTINGS.isEnabled()
+                    && client.player != null
+                    && client.level != null
+                    && client.gameMode != null
+                    && !client.gameMode.isSpectator()
+                    && !client.isPaused()
+                    && client.gui.screen() == null) {
                 if (tryFeedNearbyAnimal(client)) {
-                    cooldown = 6;
+                    cooldown = 12;
                 }
             }
         });
     }
 
     private static boolean matchesTargetAnimal(Animal animal) {
-        if (!beesTurtlesCowsOnly) {
+        if (SETTINGS.getTargetMode() == AutoFeedSettings.TargetMode.ALL) {
             return true;
         }
         return animal instanceof Bee || animal instanceof Turtle || animal instanceof Cow;
@@ -76,18 +79,21 @@ public class AutoFeedClient implements ClientModInitializer {
             return false;
         }
 
-        AABB area = client.player.getBoundingBox().inflate(4.5);
+        AABB area = client.player.getBoundingBox().inflate(3.5);
         for (Entity entity : client.level.getEntities(client.player, area)) {
             if (!(entity instanceof Animal animal)) {
                 continue;
             }
-            if (!animal.isAlive() || animal.isBaby() || !matchesTargetAnimal(animal)) {
+            if (!animal.isAlive()
+                    || animal.isBaby()
+                    || !matchesTargetAnimal(animal)
+                    || !animal.canFallInLove()) {
+                continue;
+            }
+            if (animal.distanceToSqr(client.player) > FEED_REACH_SQUARED) {
                 continue;
             }
             if (!animal.isFood(stack)) {
-                continue;
-            }
-            if (animal.getAge() != 0) {
                 continue;
             }
 
@@ -111,18 +117,20 @@ public class AutoFeedClient implements ClientModInitializer {
             int cy = this.height / 2;
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("AutoFeed: " + (autoFeedEnabled ? "ON" : "OFF")),
+                    Component.literal("AutoFeed: " + (SETTINGS.isEnabled() ? "ON" : "OFF")),
                     btn -> {
-                        autoFeedEnabled = !autoFeedEnabled;
-                        btn.setMessage(Component.literal("AutoFeed: " + (autoFeedEnabled ? "ON" : "OFF")));
+                        SETTINGS.toggleEnabled();
+                        SETTINGS.save();
+                        btn.setMessage(Component.literal("AutoFeed: " + (SETTINGS.isEnabled() ? "ON" : "OFF")));
                     }
             ).bounds(cx - 110, cy - 32, 220, 20).build());
 
             this.addRenderableWidget(Button.builder(
-                    Component.literal("Animals: " + (beesTurtlesCowsOnly ? "Bees / Turtles / Cows" : "All Animals")),
+                    Component.literal("Target: " + SETTINGS.getTargetMode().label()),
                     btn -> {
-                        beesTurtlesCowsOnly = !beesTurtlesCowsOnly;
-                        btn.setMessage(Component.literal("Animals: " + (beesTurtlesCowsOnly ? "Bees / Turtles / Cows" : "All Animals")));
+                        SETTINGS.cycleTargetMode();
+                        SETTINGS.save();
+                        btn.setMessage(Component.literal("Target: " + SETTINGS.getTargetMode().label()));
                     }
             ).bounds(cx - 110, cy - 6, 220, 20).build());
 
