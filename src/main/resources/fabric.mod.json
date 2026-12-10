@@ -1,11 +1,11 @@
 {
 	"schemaVersion": 1,
-	"id": "modid",
+	"id": "donutfarmer",
 	"version": "${version}",
-	"name": "Example Mod",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"name": "Donutfarmer AutoFeed",
+	"description": "A client-side, server-rule-respecting auto-feed utility for authorized single-player and multiplayer worlds.",
 	"authors": [
-		"Me!"
+		"Donutfarmer"
 	],
 	"contact": {
 		"homepage": "https://fabricmc.net/",
@@ -19,7 +19,7 @@
 			"com.example.ExampleMod"
 		],
 		"client": [
-			"com.example.client.ExampleModClient"
+			"com.example.AutoFeedClient"
 		]
 	},
 	"mixins": [

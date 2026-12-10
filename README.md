@@ -1,8 +1,16 @@
-# Example Mod
+# Donutfarmer AutoFeed
 
-## Setup
+This is a Minecraft 26.3 Fabric client mod for authorized single-player worlds and multiplayer servers.
 
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
+## Controls
+
+- Press right shift to open the AutoFeed settings screen.
+- AutoFeed is disabled by default.
+- Target mode can be limited to bees, cows, and turtles, or set to all adult animals.
+
+## Multiplayer scope
+
+The mod uses the normal Minecraft entity-interaction path with the item already held in the player's main or off hand. It does not send custom packets or bypass server permissions, reach checks, anti-cheat rules, or animal/breeding validation. Server rules remain authoritative.
 
 ## License
 
