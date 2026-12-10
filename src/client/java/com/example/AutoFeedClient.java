@@ -3,10 +3,9 @@ package com.example;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -20,7 +19,7 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.turtle.Turtle;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.phys.EntityHitResult;
 
 public class AutoFeedClient implements ClientModInitializer {
     private static final KeyMapping.Category CATEGORY =
@@ -32,17 +31,17 @@ public class AutoFeedClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        openGuiKey = KeyMappingHelper.registerKeyBinding(new KeyMapping(
                 "key.donutfarmer.open_gui",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_RIGHT_SHIFT,
+                InputConstants.Type.KEYBOARD,
+                InputConstants.KEY_RIGHT_SHIFT,
                 CATEGORY
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.consumeClick()) {
-                if (client.player != null && client.screen == null) {
-                    client.setScreen(new AutoFeedScreen(Component.literal("Donutfarmer AutoFeed")));
+                if (client.player != null && client.gui.screen() == null) {
+                    client.gui.setScreen(new AutoFeedScreen(Component.literal("Donutfarmer AutoFeed")));
                 }
             }
 
@@ -92,9 +91,9 @@ public class AutoFeedClient implements ClientModInitializer {
                 continue;
             }
 
-            InteractionResult result = client.gameMode.interact(client.player, animal, hand);
+            EntityHitResult hitResult = new EntityHitResult(animal, animal.position());
+            InteractionResult result = client.gameMode.interact(client.player, animal, hitResult, hand);
             if (result.consumesAction()) {
-                client.player.swing(hand);
                 return true;
             }
         }
@@ -109,9 +108,7 @@ public class AutoFeedClient implements ClientModInitializer {
         @Override
         protected void init() {
             int cx = this.width / 2;
-            int panelW = 224;
-            int left = cx - panelW / 2;
-            int top = this.height / 2 - 64;
+            int cy = this.height / 2;
 
             this.addRenderableWidget(Button.builder(
                     Component.literal("AutoFeed: " + (autoFeedEnabled ? "ON" : "OFF")),
@@ -119,7 +116,7 @@ public class AutoFeedClient implements ClientModInitializer {
                         autoFeedEnabled = !autoFeedEnabled;
                         btn.setMessage(Component.literal("AutoFeed: " + (autoFeedEnabled ? "ON" : "OFF")));
                     }
-            ).bounds(left + 12, top + 28, panelW - 24, 20).build());
+            ).bounds(cx - 110, cy - 32, 220, 20).build());
 
             this.addRenderableWidget(Button.builder(
                     Component.literal("Animals: " + (beesTurtlesCowsOnly ? "Bees / Turtles / Cows" : "All Animals")),
@@ -127,33 +124,15 @@ public class AutoFeedClient implements ClientModInitializer {
                         beesTurtlesCowsOnly = !beesTurtlesCowsOnly;
                         btn.setMessage(Component.literal("Animals: " + (beesTurtlesCowsOnly ? "Bees / Turtles / Cows" : "All Animals")));
                     }
-            ).bounds(left + 12, top + 54, panelW - 24, 20).build());
+            ).bounds(cx - 110, cy - 6, 220, 20).build());
 
             this.addRenderableWidget(Button.builder(
                     Component.literal("Done"),
                     btn -> this.onClose()
-            ).bounds(left + 12, top + 96, panelW - 24, 20).build());
+            ).bounds(cx - 110, cy + 24, 220, 20).build());
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            super.render(graphics, mouseX, mouseY, partialTick);
-            int cx = this.width / 2;
-            int panelW = 224;
-            int panelH = 128;
-            int left = cx - panelW / 2;
-            int top = this.height / 2 - 64;
-
-            graphics.fill(left, top, left + panelW, top + panelH, 0xCC121218);
-            graphics.renderOutline(left, top, panelW, panelH, 0xFF4A90E2);
-            graphics.drawCenteredString(this.font, this.title, cx, top + 10, 0xFFFFFF);
-
-            String held = (minecraft != null && minecraft.player != null && !minecraft.player.getMainHandItem().isEmpty())
-                    ? minecraft.player.getMainHandItem().getHoverName().getString()
-                    : "None (hold flowers, seagrass, wheat...)";
-            graphics.drawCenteredString(this.font, Component.literal("Held: " + held), cx, top + 80, 0xA0D8FF);
-        }
-
         public boolean isPauseScreen() {
             return false;
         }
