@@ -109,10 +109,9 @@ public class AutoFeedClient implements ClientModInitializer {
         @Override
         protected void init() {
             int cx = this.width / 2;
-            int cy = this.height / 2;
             int panelW = 224;
             int left = cx - panelW / 2;
-            int top = cy - 64;
+            int top = this.height / 2 - 64;
 
             this.addRenderableWidget(Button.builder(
                     Component.literal("AutoFeed: " + (autoFeedEnabled ? "ON" : "OFF")),
@@ -140,11 +139,10 @@ public class AutoFeedClient implements ClientModInitializer {
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             super.render(graphics, mouseX, mouseY, partialTick);
             int cx = this.width / 2;
-            int cy = this.height / 2;
             int panelW = 224;
             int panelH = 128;
             int left = cx - panelW / 2;
-            int top = cy - 64;
+            int top = this.height / 2 - 64;
 
             graphics.fill(left, top, left + panelW, top + panelH, 0xCC121218);
             graphics.renderOutline(left, top, panelW, panelH, 0xFF4A90E2);
@@ -156,7 +154,6 @@ public class AutoFeedClient implements ClientModInitializer {
             graphics.drawCenteredString(this.font, Component.literal("Held: " + held), cx, top + 80, 0xA0D8FF);
         }
 
-        @Override
         public boolean isPauseScreen() {
             return false;
         }
